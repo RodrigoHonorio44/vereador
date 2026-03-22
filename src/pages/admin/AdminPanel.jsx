@@ -4,11 +4,11 @@ import { collection, query, orderBy, onSnapshot } from 'firebase/firestore'
 import { Toaster } from 'react-hot-toast'
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
-import GerenciadorBanners from '../../components/GerenciadorBanners'
+import GerenciadorCardsDinamicos from '../../components/GerenciadorCardsDinamicos'
 
 function AdminPanel() {
   const [demandas, setDemandas] = useState([])
-  const [banners, setBanners] = useState([])
+  const [cardsDestaque, setCardsDestaque] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -20,16 +20,19 @@ function AdminPanel() {
       setLoading(false)
     })
 
-    // Escuta em tempo real os banners para passar para o Gerenciador
-    const qBanners = query(collection(db, "banners"), orderBy("createdAt", "desc"))
-    const unsubBanners = onSnapshot(qBanners, (snapshot) => {
-      const lista = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-      setBanners(lista)
+    // ATUALIZADO: Agora escuta a coleção correta 'cardsDinamicos'
+    const qCards = query(collection(db, "cardsDinamicos"), orderBy("createdAt", "desc"))
+    const unsubCards = onSnapshot(qCards, (snapshot) => {
+      const lista = snapshot.docs.map(doc => ({ 
+        id: doc.id, 
+        ...doc.data() 
+      }))
+      setCardsDestaque(lista)
     })
 
     return () => {
       unsubDemandas()
-      unsubBanners()
+      unsubCards()
     }
   }, [])
 
@@ -46,35 +49,51 @@ function AdminPanel() {
             <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">Gabinete Digital • Vereador Hadesh</p>
           </div>
           <div className="flex gap-2">
-            <span className="bg-red-700 text-white px-4 py-1 rounded-full text-xs font-bold uppercase">
-              {demandas.length} Demandas
-            </span>
-            <span className="bg-gray-800 text-white px-4 py-1 rounded-full text-xs font-bold uppercase">
-              {banners.length} Notícias
-            </span>
+            <div className="bg-red-700 text-white px-4 py-2 rounded-xl shadow-sm flex flex-col items-center min-w-[100px]">
+              <span className="text-lg font-black leading-none">{demandas.length}</span>
+              <span className="text-[8px] uppercase font-bold tracking-tighter">Demandas</span>
+            </div>
+            <div className="bg-gray-800 text-white px-4 py-2 rounded-xl shadow-sm flex flex-col items-center min-w-[100px]">
+              <span className="text-lg font-black leading-none">{cardsDestaque.length}</span>
+              <span className="text-[8px] uppercase font-bold tracking-tighter">Cards Ativos</span>
+            </div>
           </div>
         </div>
 
-        {/* ÁREA DE GESTÃO DE NOTÍCIAS (COMPONENTE REFATORADO) */}
+        {/* ÁREA DE GESTÃO DE CARDS DINÂMICOS */}
         <section className="mb-12">
-          <GerenciadorBanners banners={banners} />
+          <div className="flex items-center gap-2 mb-4">
+            <span className="w-2 h-6 bg-red-700 rounded-full"></span>
+            <h3 className="text-lg font-black uppercase italic text-gray-800 tracking-tighter text-left">
+               Gerenciar Destaques da Home
+            </h3>
+          </div>
+          
+          <GerenciadorCardsDinamicos cards={cardsDestaque} />
         </section>
 
         {/* TABELA DE DEMANDAS DOS MORADORES */}
         <div className="mt-10">
-          <h3 className="text-[10px] font-black text-gray-400 uppercase mb-3 tracking-widest italic">📋 Solicitações Recebidas</h3>
+          <div className="flex items-center gap-2 mb-4">
+            <span className="w-2 h-6 bg-blue-600 rounded-full"></span>
+            <h3 className="text-lg font-black uppercase italic text-gray-800 tracking-tighter text-left">
+              Solicitações dos Moradores
+            </h3>
+          </div>
           
           {loading ? (
-            <div className="text-center py-20 animate-pulse text-red-700 font-bold uppercase text-xs">Carregando dados...</div>
+            <div className="text-center py-20 animate-pulse text-red-700 font-bold uppercase text-xs">
+              Sincronizando com Maricá...
+            </div>
           ) : (
-            <div className="bg-white rounded-xl shadow-xl overflow-hidden border border-gray-200">
+            <div className="bg-white rounded-[20px] shadow-xl overflow-hidden border border-gray-200">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-gray-50 border-b-2 border-gray-100">
                     <tr>
                       <th className="p-4 text-[10px] font-black uppercase text-gray-400">Data</th>
                       <th className="p-4 text-[10px] font-black uppercase text-gray-400">Morador</th>
-                      <th className="p-4 text-[10px] font-black uppercase text-gray-400">Assunto</th>
+                      <th className="p-4 text-[10px] font-black uppercase text-gray-400">Mensagem</th>
                       <th className="p-4 text-[10px] font-black uppercase text-gray-400">Bairro</th>
                       <th className="p-4 text-[10px] font-black uppercase text-gray-400">Status</th>
                     </tr>
@@ -82,7 +101,9 @@ function AdminPanel() {
                   <tbody className="divide-y divide-gray-100">
                     {demandas.length === 0 ? (
                       <tr>
-                        <td colSpan="5" className="p-10 text-center text-gray-400 italic text-xs uppercase">Nenhuma demanda encontrada.</td>
+                        <td colSpan="5" className="p-10 text-center text-gray-400 italic text-xs uppercase">
+                          Nenhuma solicitação no sistema.
+                        </td>
                       </tr>
                     ) : (
                       demandas.map((item) => (
@@ -90,17 +111,19 @@ function AdminPanel() {
                           <td className="p-4 text-[10px] font-bold text-gray-500">
                             {item.data?.toDate().toLocaleDateString('pt-BR')}
                           </td>
-                          <td className="p-4">
+                          <td className="p-4 text-left">
                             <p className="text-xs font-black text-gray-800 uppercase tracking-tighter">{item.nome}</p>
-                            <p className="text-[10px] text-gray-400">{item.email}</p>
+                            <p className="text-[10px] text-gray-400 lowercase">{item.email}</p>
                           </td>
-                          <td className="p-4">
-                            <p className="text-xs text-gray-700 font-medium line-clamp-1 italic">"{item.mensagem}"</p>
+                          <td className="p-4 max-w-xs text-left">
+                            <p className="text-xs text-gray-700 font-medium line-clamp-2 italic">"{item.mensagem}"</p>
                           </td>
-                          <td className="p-4 text-[10px] font-black text-red-700 uppercase">
-                            {item.bairro}
+                          <td className="p-4 text-left">
+                            <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-[9px] font-black uppercase">
+                              {item.bairro}
+                            </span>
                           </td>
-                          <td className="p-4">
+                          <td className="p-4 text-left">
                             <span className={`px-2 py-1 rounded-md text-[9px] font-black uppercase ${
                               item.status === 'respondido' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
                             }`}>

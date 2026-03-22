@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react' 
+import { useState, useEffect } from 'react'
 import { db } from '../config/firebase'
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore'
 import { useAuth } from '../context/AuthContext'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 
@@ -10,24 +10,34 @@ function Home() {
   const { user, role } = useAuth()
   const navigate = useNavigate()
   
-  // Estado apenas para os banners dinâmicos (notícias)
   const [banners, setBanners] = useState([])
 
-  // Busca banners que ainda não expiraram e estão ativos
   useEffect(() => {
+    // Sincronização com a coleção 'cardsDinamicos'
     const q = query(
-      collection(db, "banners"),
+      collection(db, "cardsDinamicos"), 
       where("ativo", "==", true),
       orderBy("createdAt", "desc")
     )
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const agora = new Date()
+      const agora = new Date();
       const lista = snapshot.docs
         .map(doc => ({ id: doc.id, ...doc.data() }))
-        .filter(b => b.expiraEm.toDate() >= agora)
+        .filter(item => {
+          // LÓGICA DE EXPIRAÇÃO ATUALIZADA:
+          // Se não houver data de expiração (item.expiraEm), o card é FIXO (retorna true)
+          const dataExp = item.expiraEm || item.expira; 
+          if (!dataExp) return true;
+
+          // Se houver data, verifica se ainda é válida
+          const dataLimite = dataExp.toDate ? dataExp.toDate() : new Date(dataExp);
+          return dataLimite >= agora;
+        });
       
       setBanners(lista)
+    }, (error) => {
+      console.error("Erro ao carregar destaques:", error)
     })
 
     return () => unsubscribe()
@@ -37,112 +47,88 @@ function Home() {
     <div className="min-h-screen bg-gray-50 text-gray-900 font-sans flex flex-col">
       <Header />
 
-      {/* Alerta de Modo Administrativo */}
+      {/* Barra de Atalho Administrativo */}
       {user && role === 'admin' && (
-        <div className="bg-red-800 text-white py-2 px-4 shadow-lg flex justify-between items-center animate-in fade-in slide-in-from-top duration-500">
+        <div className="bg-red-800 text-white py-2 px-4 shadow-lg flex justify-between items-center z-50">
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
             <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
             Modo Administrativo Ativo
           </div>
           <button 
             onClick={() => navigate('/admin')}
-            className="bg-white text-red-800 text-[10px] font-black px-4 py-1.5 rounded-lg hover:bg-gray-100 transition-all uppercase tracking-tighter"
+            className="bg-white text-red-800 text-[10px] font-black px-4 py-1.5 rounded-lg hover:bg-gray-100 transition-all uppercase"
           >
-            Acessar Painel de Demandas
+            Acessar Painel
           </button>
         </div>
       )}
 
       <main className="flex-grow">
-        {/* BANNER PRINCIPAL FIXO */}
-        <header id="inicio" className="w-full bg-white border-b">
+        <header id="inicio" className="w-full bg-white border-b shadow-sm">
           <div className="w-full">
-            <img 
-              src="/banner.png" 
-              alt="Banner Vereador Hadesh" 
-              className="w-full h-auto object-cover block"
-            />
+            <img src="/banner1.png" alt="Banner Mandato" className="w-full h-auto block" />
           </div>
         </header>
 
-        {/* SEÇÃO: RESUMO DO MANDATO ATUAL */}
-        <section className="bg-white py-12 px-4 border-b">
-          <div className="container mx-auto max-w-5xl">
-            <div className="text-center mb-10">
-              <span className="bg-blue-600 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter">
-                Mandato Atual
-              </span>
-              <h2 className="text-4xl font-black text-gray-800 uppercase italic tracking-tighter mt-4">
-                Resumo de Atuação
-              </h2>
-            </div>
-
-            {/* Cards de Métricas Principais baseados nos seus dados oficiais */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-              <div className="bg-gray-50 p-8 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center">
-                <div className="text-5xl font-black text-gray-800 tracking-tighter">116</div>
-                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-2">Processos Protocolados</div>
-              </div>
-              <div className="bg-gray-50 p-8 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center">
-                <div className="text-5xl font-black text-green-600 tracking-tighter">39</div>
-                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-2">Leis Aprovadas</div>
-              </div>
-              <div className="bg-gray-50 p-8 rounded-3xl border border-gray-100 shadow-sm flex flex-col items-center">
-                <div className="text-5xl font-black text-blue-500 tracking-tighter">854</div>
-                <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-2">Presença em Sessões</div>
-              </div>
-            </div>
-
-            <div className="text-center mb-8">
-              <h3 className="text-blue-600 font-black uppercase italic tracking-tighter text-xl">
-                Totais por Tipo de Proposição
-              </h3>
-            </div>
-            
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm text-center">
-                <p className="text-[9px] font-black text-gray-500 uppercase mb-3">Projeto de Lei</p>
-                <span className="bg-blue-600 text-white px-5 py-1.5 rounded-full text-sm font-black italic">42</span>
-              </div>
-              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm text-center">
-                <p className="text-[9px] font-black text-gray-500 uppercase mb-3">Indicação</p>
-                <span className="bg-yellow-500 text-white px-5 py-1.5 rounded-full text-sm font-black italic">31</span>
-              </div>
-              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm text-center">
-                <p className="text-[9px] font-black text-gray-500 uppercase mb-3">Requerimento</p>
-                <span className="bg-green-600 text-white px-5 py-1.5 rounded-full text-sm font-black italic">18</span>
-              </div>
-              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm text-center">
-                <p className="text-[9px] font-black text-gray-500 uppercase mb-3">Moção</p>
-                <span className="bg-cyan-500 text-white px-5 py-1.5 rounded-full text-sm font-black italic">12</span>
-              </div>
-            </div>
+        <section className="container mx-auto px-4 py-16 max-w-7xl">
+          <div className="mb-12 text-center md:text-left border-l-4 border-red-700 pl-4">
+            <h2 className="text-4xl font-black text-gray-900 uppercase italic tracking-tighter leading-none">
+              Destaques do <span className="text-red-700">Mandato</span>
+            </h2>
+            <p className="text-gray-500 mt-2 font-medium uppercase tracking-widest text-[10px]">
+              Acompanhe o trabalho dia a dia em Maricá
+            </p>
           </div>
-        </section>
 
-        {/* SEÇÃO DINÂMICA DE BANNERS / NOTÍCIAS */}
-        {banners.length > 0 && (
-          <section className="container mx-auto px-4 py-8 max-w-5xl">
-            {banners.map(banner => (
-              <div key={banner.id} className="relative mb-8 rounded-3xl overflow-hidden shadow-2xl border-4 border-red-700 aspect-video md:aspect-[21/9] animate-in zoom-in duration-500 group">
-                <img 
-                  src={banner.imagemUrl} 
-                  alt={banner.titulo} 
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-                <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-12 text-white">
-                  <h2 className="text-2xl md:text-5xl font-black uppercase italic tracking-tighter leading-none mb-3 drop-shadow-2xl">
-                    {banner.titulo}
-                  </h2>
-                  <p className="text-sm md:text-lg font-bold max-w-3xl line-clamp-3 drop-shadow-lg text-gray-100 uppercase italic">
-                    {banner.conteudo}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
+          {banners.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {banners.map(item => {
+                const eFixo = !item.expiraEm && !item.expira;
+                return (
+                  <Link 
+                    key={item.id} 
+                    to={`/noticia/${item.id}`} 
+                    className="bg-white group cursor-pointer rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all border border-gray-100 flex flex-col hover:-translate-y-1"
+                  >
+                    <div className="relative h-56 overflow-hidden bg-gray-100">
+                      <img 
+                        src={item.imagemUrl} 
+                        alt={item.titulo} 
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        onError={(e) => { e.target.src = 'https://placehold.co/600x400?text=Imagem+Indisponível'; }}
+                      />
+                      
+                      {/* Tags de Identificação */}
+                      <div className="absolute top-0 left-0 flex flex-col items-start">
+                        {eFixo && (
+                          <div className="bg-blue-600 text-white text-[9px] font-black px-3 py-1 uppercase shadow-md mb-1">
+                            📌 Destaque
+                          </div>
+                        )}
+                        <div className="bg-red-700 text-white text-[10px] font-black px-3 py-1 uppercase tracking-tighter shadow-md">
+                          {item.formato === 'retrato' ? '📱 Social' : '🌅 Destaque'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-5 flex-grow">
+                      <h3 className="font-black text-gray-900 leading-tight uppercase italic text-sm line-clamp-2 group-hover:text-red-700 transition-colors">
+                        {item.titulo}
+                      </h3>
+                      <div className="mt-4 flex items-center text-red-700 font-black text-[10px] uppercase tracking-widest">
+                        Ver detalhes <span className="ml-2 group-hover:translate-x-2 transition-transform">→</span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-20 text-center bg-white rounded-[40px] border-2 border-dashed border-gray-200">
+              <p className="text-gray-400 font-black uppercase italic text-xs tracking-widest">Nenhum destaque ativo no momento.</p>
+            </div>
+          )}
+        </section>
       </main>
 
       <Footer />

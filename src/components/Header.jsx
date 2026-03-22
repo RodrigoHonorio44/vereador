@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Link } from 'react-router-dom'
-import SolicitacaoForm from './SolicitacaoForm' // Importando o componente que separamos
+import SolicitacaoForm from './SolicitacaoForm'
 
 function Header() {
   const { user, logout } = useAuth()
@@ -48,7 +48,6 @@ function Header() {
               <span className="absolute right-3 top-2 text-gray-400">🔍</span>
             </div>
 
-            {/* Card "Fale com Hadesh" - Transformado em BOTÃO para o Modal */}
             <button 
               onClick={() => setIsModalOpen(true)}
               className="bg-white/10 border border-white/40 rounded-lg p-2 flex items-center gap-3 backdrop-blur-sm hover:bg-white/20 transition-all text-left"
@@ -70,23 +69,30 @@ function Header() {
             <li className="px-4 py-3 hover:bg-red-800 transition-colors border-r border-white/5">
               <Link to="/">Home</Link>
             </li>
-            <li className="px-4 py-3 hover:bg-red-800 transition-colors border-r border-white/5 italic opacity-60">
-              Biografia
-            </li>
+
             <li className="px-4 py-3 hover:bg-red-800 transition-colors border-r border-white/5">
-              Atuação no PT
+              <Link to="/biografia">Biografia</Link>
             </li>
+            
+            <li className="px-4 py-3 hover:bg-red-800 transition-colors border-r border-white/5">
+              <Link to="/atuacao">Atuação no PT</Link>
+            </li>
+
             <li className="px-4 py-3 hover:bg-red-800 transition-colors border-r border-white/5 font-black">
               <button onClick={() => setIsModalOpen(true)}>Gabinete Digital</button>
             </li>
+
             <li className="px-4 py-3 hover:bg-red-800 transition-colors border-r border-white/5">
-              Projetos
+              <Link to="/projetos">Projetos</Link>
             </li>
+
             <li className="px-4 py-3 hover:bg-red-800 transition-colors border-r border-white/5">
-              Notícias
+              <Link to="/noticias">Notícias</Link>
             </li>
+
+            {/* LINK ATUALIZADO: CONTATO */}
             <li className="px-4 py-3 hover:bg-red-800 transition-colors">
-              Contato
+              <Link to="/contato">Contato</Link>
             </li>
             
             <li className="ml-auto px-6">
